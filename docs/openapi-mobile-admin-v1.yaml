@@ -1,0 +1,355 @@
+openapi: 3.1.0
+info:
+  title: DESA Mobile Admin API
+  version: 1.0.0
+  description: |
+    Versioned HTTPS Bearer API for the Dedan Kimathi University Engineering Students Association (DESA)
+    Android Administration App. Keeps Supabase Postgres/Storage behind Next.js server-side authorization
+    and enforces ADMIN_EMAILS allowlisting, 15-minute idle / 8-hour absolute session bounds,
+    refresh-token rotation, Africa/Nairobi roll-call windows, and audit logging.
+servers:
+  - url: https://esa-dekut.vercel.app/api/v1/mobile/admin
+    description: Production DESA Portal
+  - url: http://127.0.0.1:3000/api/v1/mobile/admin
+    description: Local Development
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [ok, error, timestamp]
+      properties:
+        ok: { type: boolean, const: false }
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+              enum:
+                - UNAUTHORIZED
+                - SESSION_EXPIRED
+                - FORBIDDEN
+                - RATE_LIMITED
+                - VALIDATION_FAILED
+                - NOT_FOUND
+                - CONFLICT
+                - PAYLOAD_TOO_LARGE
+                - UNSUPPORTED_MEDIA_TYPE
+                - SERVICE_UNAVAILABLE
+                - INTERNAL_ERROR
+            message: { type: string }
+            requestId: { type: string, format: uuid }
+        timestamp: { type: string, format: date-time }
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresInSeconds, idleTimeoutSeconds, absoluteExpiresAt, admin]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, const: Bearer }
+        expiresInSeconds: { type: integer }
+        idleTimeoutSeconds: { type: integer }
+        absoluteExpiresAt: { type: string, format: date-time }
+        admin:
+          type: object
+          properties:
+            userId: { type: string, format: uuid }
+            email: { type: string, format: email }
+    MeetingDto:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        sessionDate: { type: string, format: date }
+        opensAt: { type: string, example: "08:00" }
+        closesAt: { type: string, example: "10:00" }
+        location: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [Draft, Open, Closed] }
+        effectiveState: { type: string, enum: [Draft, Open, Closed, "Closed automatically"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MobileRecordDto:
+      type: object
+      properties:
+        id: { type: string }
+        recordType: { type: string, enum: [membership, registration, meeting, roll_call, article, news, gallery, contact, gala] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        trashedAt: { type: [string, "null"], format: date-time }
+        summaryTitle: { type: string }
+        summarySubtitle: { type: string }
+        status: { type: [string, "null"] }
+        fields: { type: object, additionalProperties: true }
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Sign in with Supabase administrator credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                deviceLabel: { type: string }
+      responses:
+        "200":
+          description: Token pair issued
+        "401":
+          description: Invalid credentials or email not allowlisted
+        "429":
+          description: Rate limited
+  /auth/refresh:
+    post:
+      security: []
+      summary: Rotate refresh token and issue a fresh short-lived access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+                deviceLabel: { type: string }
+      responses:
+        "200":
+          description: Rotated token pair issued
+        "401":
+          description: Invalid, expired, or reused refresh token
+  /auth/logout:
+    post:
+      summary: Revoke current mobile session or all active sessions for the admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allDevices: { type: boolean }
+      responses:
+        "200":
+          description: Session revoked
+  /auth/session:
+    get:
+      summary: Validate active Bearer session and slide 15-minute idle timeout
+      responses:
+        "200":
+          description: Active session metadata
+        "401":
+          description: Unauthorized or expired
+  /overview:
+    get:
+      summary: Fetch dashboard counts, active roll-call meetings, upcoming meetings, recent attendance, audit activity, and Sheets sync health
+      responses:
+        "200":
+          description: Dashboard overview payload
+  /meetings:
+    get:
+      summary: List all non-trashed meetings with Africa/Nairobi effective state
+      responses:
+        "200":
+          description: Meeting list
+    post:
+      summary: Create and schedule a meeting in Africa/Nairobi
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        "201":
+          description: Meeting created
+  /meetings/{id}:
+    patch:
+      summary: Update meeting fields, status, or opening window with optional expectedUpdatedAt conflict check
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated meeting
+        "409":
+          description: Optimistic concurrency conflict
+    delete:
+      summary: Move meeting to trash
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Meeting moved to trash
+  /meetings/{id}/attendees:
+    get:
+      summary: Paginated, searchable attendee list for a meeting
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: year
+          schema: { type: string }
+        - in: query
+          name: verified
+          schema: { type: boolean }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: limit
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Attendee page
+  /records:
+    get:
+      summary: Paginated, searchable, filterable, sortable admin records
+      parameters:
+        - in: query
+          name: group
+          schema: { type: string, enum: [members, meetings, contacts, gala, attendance, articles, news, gallery, trash] }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: department
+          schema: { type: string }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [newest, oldest, updated_desc] }
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: limit
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Paged records
+    post:
+      summary: Create member, news/event, or gallery photo (supports Idempotency-Key)
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        "201":
+          description: Created record DTO
+  /records/{id}:
+    get:
+      summary: Fetch single record DTO by type and ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: recordType
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Record DTO
+    patch:
+      summary: Partially update allowed fields with optional expectedUpdatedAt conflict check
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated record DTO
+        "409":
+          description: Conflict
+    delete:
+      summary: Trash, restore, or permanently delete a trashed record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Trash operation completed
+  /articles/{id}:
+    patch:
+      summary: Approve/publish or revert blog article status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated status
+    delete:
+      summary: Move blog article to trash
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Article trashed
+  /media/upload:
+    post:
+      summary: Upload WebP, JPEG, or PNG image (max 4.5 MB, magic-byte verified) to Supabase Storage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Public image URL and storage path
+  /audit:
+    get:
+      summary: Paginated administrator audit history
+      responses:
+        "200":
+          description: Audit event page
+  /export:
+    get:
+      summary: Audited formula-safe CSV export for members, contacts, gala, attendance, or meetings
+      parameters:
+        - in: query
+          name: group
+          required: true
+          schema: { type: string, enum: [members, contacts, gala, attendance, meetings] }
+        - in: query
+          name: meetingId
+          schema: { type: string }
+      responses:
+        "200":
+          description: CSV file stream

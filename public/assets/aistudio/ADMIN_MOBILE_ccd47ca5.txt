@@ -1,0 +1,593 @@
+DESA ANDROID ADMIN APP - DEVELOPMENT SPECIFICATION AND IMPLEMENTATION PROMPT
+
+Project: Native Android administration application for the Dedan Kimathi University Engineering Students Association (DESA)
+Live website: https://esa-dekut.vercel.app
+Repository: DESA WEB
+Purpose: Give authorized DESA Secretariat and Executive Council administrators a secure, fast, maintainable, and mobile-friendly way to manage the DESA website and records while keeping Supabase as the system of record.
+
+This document is both a product brief and a coding prompt. Give it to an Android engineering team or an AI coding agent and require it to inspect the existing repository before changing code.
+
+
+1. PRODUCT GOAL
+
+Build a first-party Android app that provides the administrative capabilities of the DESA web admin dashboard for phone and tablet use. The app is not a public student app. It must be restricted to the administrators already allowed by the DESA website.
+
+The app must feel native to Android, work reliably on Android 9 or newer if that is operationally supportable, and remain easy to maintain for at least five years. The app must use the existing Next.js and Supabase backend as the source of truth. Do not create a second database or an independent copy of the DESA records.
+
+The app should support:
+
+- Secure administrator sign-in
+- Secure session restoration and logout
+- Dashboard overview
+- Membership records
+- Registration requests
+- Roll-call meetings and attendance
+- Blog article review and publication
+- News and event publishing
+- Gallery publishing
+- Contact and Gala records
+- Trash, restore, and permanent-delete workflows
+- Google Sheets mirror status, where the existing backend exposes it
+- Audit history
+- Offline-safe drafts
+- Push notifications for important pending work
+- Pagination, search, filtering, sorting, export, and record details
+- Accessibility and scalable text
+
+Do not expose membership or administrator personal data beyond the permissions already intended for admin users.
+
+
+2. CURRENT DESA BACKEND AND ARCHITECTURE
+
+The existing web application is a Next.js 16 App Router application using React 19 and TypeScript. Supabase Postgres is the source of truth. Supabase Storage stores media. Google Sheets is only a mirror and must never become the application database.
+
+Existing backend areas to integrate and preserve:
+
+- src/app/api/admin/route.ts
+- src/app/api/admin/session/route.ts
+- src/app/api/admin/records/route.ts
+- src/app/api/media/upload/route.ts
+- src/lib/adminAuth.ts
+- src/lib/dataStore.ts
+- src/app/roll-call/page.tsx
+- src/app/api/roll-call/route.ts
+
+The web admin currently has these areas:
+
+- Overview
+- Blog review
+- News and events
+- Gallery
+- Meetings and roll call
+- Records
+- Trash
+
+Important existing server rules must remain authoritative:
+
+- Only verified emails in ADMIN_EMAILS may be administrators.
+- Administrator actions are recorded in portal_admin_audit_events.
+- Administrator sessions have idle and absolute expiry limits.
+- Supabase service-role keys remain server-side only.
+- Roll-call attendance is allowed only on the Nairobi meeting date and only during the configured meeting window.
+- Meeting and member validation rules are enforced by APIs and database migrations.
+- Writes must not be accepted on behalf of a browser only. Revalidate every mutation on the server.
+- Public API routes must not expose unpublished or private records.
+
+
+3. REQUIRED BACKEND WORK BEFORE OR DURING MOBILE DEVELOPMENT
+
+Do not connect the Android app directly to Supabase with the service-role key or copy private administrator credentials into the app.
+
+The application must use dedicated versioned mobile API endpoints. Recommended base:
+
+- /api/v1/mobile/admin/auth/*
+- /api/v1/mobile/admin/*
+
+Minimum authentication endpoints:
+
+- POST /api/v1/mobile/admin/auth/login
+- POST /api/v1/mobile/admin/auth/refresh
+- POST /api/v1/mobile/admin/auth/logout
+- GET  /api/v1/mobile/admin/auth/session
+
+Authentication requirements:
+
+- Authenticate with the existing verified Supabase Auth account.
+- Keep the server-side ADMIN_EMAILS allowlist as the final authorization check.
+- Issue an application access token with a short lifetime, ideally 15 to 60 minutes.
+- Use a refresh token or Supabase refresh mechanism with strict rotation.
+- Revoke refresh tokens on logout, password change, suspicious use, or security incident.
+- The Android app sends the access token in the Authorization: Bearer header.
+- Android requests must not depend on the web HttpOnly desa_admin_access_token cookie.
+- Reuse current portal_admin_sessions and audit infrastructure or extend them intentionally.
+- Keep 15-minute idle and 8-hour absolute session limits unless a security review approves changes.
+- Return stable machine-readable error codes such as UNAUTHORIZED, SESSION_EXPIRED, RATE_LIMITED, VALIDATION_FAILED, NOT_FOUND, and CONFLICT.
+- Support pagination, idempotency keys for retries, timestamps, and consistent response shapes.
+- Create OpenAPI 3.1 documentation for every mobile endpoint.
+- Preserve CSRF and same-origin protections for browser API routes while adding safe cross-origin mobile-token authentication.
+- Return no stack traces or private Supabase details in API responses.
+- Use CORS only if the app needs web-style browser access. Native HTTPS bearer access should not open broad CORS or origins.
+
+Current isSameOriginRequest checks must not accidentally block native Android. Implement mobile authentication separately and maintain browser protections.
+
+
+4. RECOMMENDED ANDROID TECH STACK
+
+Recommended primary stack:
+
+- Kotlin 2.x or a stable current Kotlin release
+- Android Jetpack Compose using Material 3
+- Kotlin Coroutines and Kotlin Flow
+- Gradle Kotlin DSL
+- MVVM plus MVI-style UI state for complex screens
+- Clean Architecture modules: app, core:network, core:database, core:auth, feature:* 
+- Jetpack ViewModel
+- Hilt or Koin for dependency injection
+- Retrofit with OkHttp for HTTPS API calls
+- Kotlin serialization
+- Paging 3 for large record lists
+- Room for cached lists and offline drafts
+- WorkManager for retryable synchronization
+- DataStore Preferences for non-sensitive preferences
+- AndroidX Biometric for optional biometric re-authentication
+- AndroidX Security crypto or Keystore-backed storage for credentials
+- Coil for images
+- Firebase Cloud Messaging only if server and privacy setup are approved
+- Reproducible builds and version catalogs
+- Android Gradle Plugin and AndroidX kept in a regular update schedule
+
+Do not ship a single large "network data class" or all app logic in one Activity. Use one source of truth for UI state and avoid directly calling Supabase from feature screens.
+
+Recommended fallback:
+
+- Flutter could shorten cross-platform development, but it is not recommended for this app unless DESA also requires iOS in the same release. Kotlin/Compose is preferred because it provides the strongest native Android integration and lower long-term maintenance for an Android-only admin tool.
+
+
+5. ANDROID MODULES AND SCREENS
+
+Implement these minimum modules:
+
+A. Authentication
+
+- Branded login screen
+- Email and password fields
+- Password visibility and keyboard actions
+- Hide credentials and session data from screenshots and recent-app previews where appropriate
+- Biometric unlock after successful login if device support is configured
+- Session expiry and forced re-login handling
+- Offline sign-in error state
+- Logout confirmation
+- Account security information
+
+B. Dashboard
+
+- Pending blog submissions
+- Roll-call meeting status
+- Upcoming meetings
+- Recent attendance
+- Recent admin activity
+- Record counts
+- Sync or Sheets mirror status
+- Quick actions
+- Pull to refresh
+- Loading, empty, error, stale, and retry states
+
+C. Membership and Registration
+
+- Search registration number, name, member ID, email, department, and status
+- Member details
+- Registration approval or rejection only if authorization explicitly permits
+- Edit allowed member fields
+- Membership and payment status
+- Pagination and server-side filtering
+- Clear confirmation before destructive or financial-status changes
+- Never display full personal contact details unnecessarily
+
+D. Meetings and Roll Call
+
+- Create meeting
+- Edit meeting title, date, location, description, and opening/closing times
+- Nairobi Africa/Nairobi timezone is mandatory
+- Open, close, or draft meeting
+- View meeting attendee list
+- Search and filter attendance
+- Export a copy from the app if the backend supports export
+- Warn before closing or deleting a meeting
+- Prevent destructive deletion while attendance exists unless archive/trash policy permits
+- Show an explicit meeting state: Draft, Open, Closed, or Closed automatically
+- Show an online/offline and last-synced state
+
+E. Blog Review
+
+- List article submissions
+- Search and filter
+- Article preview
+- Approve/publish
+- Reject/delete with confirmation
+- Show author and submission details
+- Open linked images safely
+- Preserve markdown content
+- Audit the actor and timestamp
+
+F. News and Events
+
+- Create drafts locally
+- Publish and edit news or events
+- Form validation matching server limits
+- Event date and location
+- Cover image selection
+- Image upload with preview and progress
+- Auto-save to Room or DataStore
+- Recover drafts after process death
+
+G. Gallery
+
+- Select images
+- Show size, format, and compression preview
+- Upload WebP, JPEG, or PNG
+- Enforce the existing 4.5 MB limit
+- Add title, category, department, location, and description
+- Remove or replace before publishing
+- Enforce accepted dimensions and aspect ratio guidelines once product-approved
+
+H. Records
+
+- Search and filter member, registration, contact, Gala, attendance, article, news, gallery, and meeting records
+- Edit allowed fields only
+- Record details and audit context
+- Trash
+- Restore
+- Permanent delete with explicit second confirmation
+- Prevent accidental bulk destructive actions
+- Export as CSV/PDF only through an audited backend feature
+
+I. Settings
+
+- Profile and role information
+- Session details
+- Biometric preference
+- Notification preference
+- Cache cleanup
+- App version and update status
+- Support contact
+- Privacy and terms links
+- Emergency logout from all devices if backend support is later added
+
+
+6. OFFLINE AND SYNC BEHAVIOR
+
+The app must not silently lose or fabricate an administrator action.
+
+- Cache read-only lists locally for a clearly displayed time.
+- Clearly label cached data as offline or stale.
+- Save news drafts and gallery drafts locally.
+- Queue supported mutations using WorkManager and idempotency keys.
+- Synchronize automatically when connectivity returns.
+- Never claim that a record was published until the server responds successfully.
+- Reconcile server conflicts and version or updated-at timestamps.
+- If a record was changed remotely, display a conflict and require a visible resolution.
+- The app may support offline drafts but must not allow check-in or privileged mutation when authorization cannot be verified on the server.
+- Use a small local database, not a full mirror of private production data.
+- Encrypt cached sensitive data when appropriate and purge it on logout.
+- Configure network, timeout, retry, and backoff policies.
+
+
+7. SECURITY REQUIREMENTS
+
+Do not mark login or identity claims based only on UI behavior.
+
+- TLS certificate validation is mandatory.
+- Pinning is optional only after a certificate ownership and rotation plan exists.
+- Store refresh credentials in Android Keystore-backed encrypted storage.
+- Do not store passwords in plain text or logs.
+- No Supabase service-role key in the app, APK, native libraries, resources, BuildConfig, CI logs, or source.
+- Disable cleartext traffic.
+- Enable R8 and resource shrinking for release builds.
+- Obfuscate release code and remove debug logging.
+- Add anti-tampering and Play Integrity only if it matches the privacy and operations policy.
+- Do not block a trusted device solely because of Play Integrity false positives.
+- Rotate secrets and revoke sessions if secrets leak.
+- Add certificate/network security configuration.
+- Use scoped storage and temporary URIs for image sharing.
+- Sanitize deep links and never place credentials in URLs.
+- Mask or minimize personal data in notifications.
+- Lock the app after inactivity and on app background for highly sensitive modes.
+- Provide optional biometrics but keep password authentication as the security authority.
+- Support admin allowlist verification on every server request.
+- Implement abuse prevention, rate limiting, and audit logs in the backend.
+- Include a security review and threat model before production release.
+- Comply with the Kenya Data Protection Act and DESA data minimization/retention policy.
+
+
+8. NOTIFICATIONS
+
+Notification support must be permission-friendly and privacy-safe.
+
+- Request POST_NOTIFICATIONS only at the correct user moment.
+- Do not include personal member details in notification text.
+- Suggested events:
+  - Pending blog submission
+  - Upcoming meeting
+  - Meeting about to open or close
+  - New registration
+  - New contact or Gala record
+  - Sheets sync failure if a designated role needs it
+  - Security/session event
+- Authenticate notification actions on the server.
+- Deep link to verified app destinations only.
+- Every notification link must be checked against the current session and authorization.
+- Include a notification opt-out for non-critical messages.
+
+
+9. BACKEND API CONTRACT
+
+Create typed request and response models and a versioned API contract.
+
+Record endpoints must support:
+
+- server-side search
+- filters
+- sorting
+- cursor or offset pagination
+- stable record IDs
+- count metadata
+- updated-at values
+- partial updates
+- server validation
+- idempotency for create operations
+- field-level permissions
+
+Use existing action routes only when safe and add dedicated mobile endpoints where necessary. Do not return raw portal_records or service-role objects.
+
+The app should consume DTOs, not leak database structure. Map record types such as membership, registration, meeting, roll_call, article, news, gallery, contact, and gala to stable Android domain models.
+
+
+10. PERFORMANCE AND RELIABILITY
+
+- Cold start under a practical target, with no network operations blocking Activity creation.
+- Skeleton or cached UI while loading.
+- Efficient paging for lists.
+- Image compression and memory-aware decoding.
+- Lifecycle-safe coroutines and no memory leaks.
+- Background refresh capped to useful intervals.
+- Exponential backoff and bounded retries.
+- HTTP connection reuse.
+- Database indexes and API filtering server-side.
+- Avoid downloading all attendance or member records where not needed.
+- Add request timing and crash metrics with privacy-safe defaults.
+- Define SLOs for admin API availability and sync recovery.
+
+
+11. TESTING REQUIREMENTS
+
+Testing must include unit, integration, UI, and backend contract coverage.
+
+Minimum tests:
+
+- Authentication success and failure
+- Expired, revoked, and invalid sessions
+- ADMIN_EMAILS allowlist behavior
+- Idle and absolute timeout
+- Logout and credential purge
+- Access-token refresh and refresh-token rotation
+- 401 and 429 handling
+- Offline cached reads
+- Draft persistence and recovery
+- Mutation retry and idempotency
+- Meeting timezone and Nairobi date behavior
+- Meeting open/close window behavior
+- Membership and registration validation
+- Invalid image format and size
+- Roll-call duplicate or conflict handling
+- Trash, restore, and permanent-delete restrictions
+- Deep links
+- Large list and pagination behavior
+- Low-memory and process-death behavior
+- Accessibility and TalkBack navigation
+- Table/phone orientation and large-text layouts
+- API contract tests against the staging environment
+
+Use Compose UI tests and instrumented tests only where they add real confidence. Add a backend test suite for all mobile endpoints.
+
+
+12. DEPLOYMENT AND LONG-TERM SUPPORT
+
+Project delivery:
+
+- Kotlin/Gradle project in a dedicated directory or separate repository
+- Staging and production API environment support
+- Debug, staging, and release build types
+- Flavor or server configuration that prevents staging credentials reaching production
+- README with setup, signing, environment, release, and rollback instructions
+- CI for lint, unit tests, instrumented tests, build, APK/AAB generation, and security checks
+- Signed Android App Bundle for Google Play
+- Play Internal, Closed, Open, or Production tracks as appropriate
+- Separate Play Console app or controlled private distribution
+- No debug or staging APK published publicly
+- App signing and key-backup plan
+- Release checklist and rollback plan
+- Remote configuration only for non-secret settings
+- Feature flags for high-risk launch controls
+- Telemetry opt-in and data retention policy
+- Dependency update schedule
+- Play target SDK and Android compatibility update schedule
+- Quarterly security review
+- Documented API deprecation and versioning policy
+
+Recommended CI:
+
+- GitHub Actions
+- Gradle wrapper
+- ktlint or Spotless
+- Detekt or a comparable Kotlin static analyzer
+- Android lint
+- Unit test coverage
+- R8 release build
+- Dependency and secret scanning
+- Automated Play Internal upload
+- GitHub Release notes or Play release notes
+- signed artifacts kept in protected CI storage
+
+Do not assume that the web deployment automatically guarantees Android compatibility. Pin and test API contracts.
+
+
+13. RELEASE APPROACH
+
+Build in phases:
+
+Phase 1: Secure foundation
+
+- Mobile API authentication
+- Session restoration
+- Logout
+- Dashboard overview
+- Security, audit, and API contract
+
+Phase 2: Core Secretariat operations
+
+- Meetings and roll call
+- Attendance view
+- Member and registration records
+- Search and filtering
+
+Phase 3: Content operations
+
+- News and events
+- Gallery
+- Blog review
+- Image uploads
+- Draft recovery
+
+Phase 4: Advanced operations
+
+- Contact and Gala records
+- Trash and restore
+- Audit history
+- Notifications
+- Exports
+- Optional biometric and offline improvements
+
+Do not attempt all features simultaneously. Define staging acceptance criteria for each phase.
+
+
+14. UX AND DESIGN REQUIREMENTS
+
+- Follow Material 3 and Jetpack Compose
+- Support dynamic system text size and dark mode
+- Use DESA colors from the web:
+  - Primary navy: #071325
+  - Deep navy: #050D1A
+  - Gold: #E5A93C
+  - White and accessible slate tones
+- Preserve the DESA and DeKUT engineering identity
+- Ensure all tap targets are at least 48 dp where practical
+- Avoid hidden destructive actions
+- Use clear confirmation dialogs
+- Use bottom navigation for core features and navigation rail for tablets
+- Use large screens effectively; do not merely stretch a phone layout
+- Support portrait and landscape
+- Add TalkBack labels and content descriptions
+- Avoid relying on color alone for status
+- Never put critical data in toasts only
+- Keep every long operation cancellable or retryable
+- Show explicit success, failure, pending, and offline states
+
+
+15. DESIGNERS AND BRAND ACKNOWLEDGMENT
+
+The app should follow DESA's Engineering Community identity and acknowledge the web team's design and engineering contributions in Settings or About, without implying that DESA's designers operate the backend:
+
+- Designed for the Engineering Community
+- Adiel Mairani
+- Bruce Boge
+
+Confirm the exact credit wording with DESA before public release.
+
+
+16. ACCEPTANCE CRITERIA
+
+The app is complete only when:
+
+- [ ] No private service-role key is in any Android build
+- [ ] Every admin endpoint authorizes the allowlisted Supabase account on the server
+- [ ] Browser session behavior remains unchanged and secure
+- [ ] Mobile login, refresh, logout, expiry, and revocation all work
+- [ ] The app cannot mutate a record without an authenticated server response
+- [ ] All existing web admin areas have a defined mobile equivalent or documented limitation
+- [ ] Meeting operations use Africa/Nairobi correctly
+- [ ] Roll-call attendance follows existing server and database rules
+- [ ] Cache and drafts do not leak private records
+- [ ] Offline behavior is honest and never misreports success
+- [ ] Admin actions are audited
+- [ ] Trash/restore/permanent delete are reversible or confirmed correctly
+- [ ] Image upload limits and signatures are enforced
+- [ ] Notifications contain no unnecessary personal data
+- [ ] UI works on small phones, large phones, tablets, and Android accessibility settings
+- [ ] Staging and production data remain separated
+- [ ] A release build can be generated reproducibly
+- [ ] Lint, unit tests, integration tests, and security review pass
+- [ ] API documentation is current
+- [ ] Support and rollback documentation exist
+
+
+17. EXPECTED OUTPUT FROM THE IMPLEMENTING TEAM OR AI AGENT
+
+Before implementation:
+
+- Inspect the entire relevant repository, current migrations, API routes, and admin UI.
+- Produce an architecture proposal, API gap analysis, and implementation plan.
+- Identify every backend change required for mobile authentication.
+- Give file-by-file recommendations.
+- Ask before selecting assumptions that change security or authorization behavior.
+- Do not create a separate database or use direct admin Supabase access from Android.
+
+During implementation:
+
+- Keep web behavior intact.
+- Add tests for backend authorization and mobile API contracts.
+- Keep commits or pull requests small and reviewable.
+- Document secrets and setup in one private or safe location.
+- Do not commit any production credential.
+- Record a migration/upgrade plan for existing web sessions.
+
+After implementation:
+
+- Provide setup instructions
+- Provide a list of changed and created files
+- Provide API documentation
+- Provide test results
+- Provide a Play release checklist
+- Provide a known-issues and maintenance report
+
+
+18. MASTER PROMPT TO USE WITH AN AI CODING AGENT
+
+Act as a senior Android, backend security, and Next.js engineer. Build a native, production-grade Android admin application for the DESA web portal described in this specification.
+
+First, inspect the DESA repository. Understand src/app/api/admin/route.ts, src/app/api/admin/session/route.ts, src/app/api/admin/records/route.ts, src/app/api/media/upload/route.ts, src/lib/adminAuth.ts, src/lib/dataStore.ts, src/app/admin/page.tsx, src/app/roll-call/page.tsx, src/app/api/roll-call/route.ts, and the Supabase migrations.
+
+Then propose and implement:
+
+1. A Kotlin and Jetpack Compose Android app using the recommended stack.
+2. Versioned mobile-admin authentication and API endpoints in the existing Next.js backend.
+3. Short-lived bearer access tokens and securely stored, rotated refresh credentials.
+4. Full desktop web admin feature parity on mobile, with responsive phone and tablet UI.
+5. The same authorization, validation, audit, trash, timeout, and roll-call rules already used by the web.
+6. Offline drafts and cached reads that do not leak private data.
+7. Image upload support for the existing 4.5 MB WebP/JPEG/PNG rules.
+8. Device security, release signing, Play distribution, and CI guidance.
+9. Unit, integration, UI, API contract, security, accessibility, and process-death tests.
+
+Do not expose SUPABASE_SERVICE_ROLE_KEY or any secret in Android source or resources.
+Do not weaken ADMIN_EMAILS allowlisting, isAdminSessionValid, or audit recording.
+Do not allow the app to claim success unless the authoritative server mutation succeeds.
+Do not bypass meeting-date or meeting-window enforcement.
+Do not create duplicate data stores or a parallel membership/attendance system.
+Do not silently change existing web behavior.
+
+Use Africa/Nairobi for meeting date and time logic.
+Start with authentication, dashboard, meetings/roll call, and records because these are the highest-value workflows.
+Produce a phased implementation plan, identify backend changes before coding, and stop to ask for a decision if a requirement would materially weaken security or alter DESA's authorization model.
+
+
+END OF SPECIFICATION
