@@ -24,3 +24,7 @@ interface TokenStore {
         AdminProfile(userId = it.adminUserId, email = it.adminEmail)
     }
 }
+
+object PreviewSessionConstants {
+    const val PREVIEW_ACCESS_TOKEN = "desa-ui-preview-token"
+}

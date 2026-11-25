@@ -41,7 +41,6 @@ import ke.ac.dkut.desa.admin.core.ui.DesaMetricCard
 import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
 import ke.ac.dkut.desa.admin.core.ui.OfflineStaleBanner
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     onNavigateToMeetings: () -> Unit,
@@ -51,6 +50,24 @@ fun DashboardScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    DashboardContent(
+        state = state,
+        onRefresh = { viewModel.refresh(initial = false) },
+        onNavigateToMeetings = onNavigateToMeetings,
+        onNavigateToRecords = onNavigateToRecords,
+        onNavigateToContent = onNavigateToContent
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DashboardContent(
+    state: DashboardUiState,
+    onRefresh: () -> Unit,
+    onNavigateToMeetings: () -> Unit,
+    onNavigateToRecords: (initialGroup: String) -> Unit,
+    onNavigateToContent: () -> Unit
+) {
     if (state.isLoading) {
         DesaLoadingState("Loading DESA executive overview...")
         return
@@ -58,7 +75,7 @@ fun DashboardScreen(
 
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
-        onRefresh = { viewModel.refresh(initial = false) },
+        onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -70,7 +87,7 @@ fun DashboardScreen(
                 OfflineStaleBanner(
                     isOffline = state.isOffline,
                     lastSyncedLabel = state.lastSyncedLabel,
-                    onRetry = { viewModel.refresh() }
+                    onRetry = onRefresh
                 )
             }
 
@@ -102,7 +119,7 @@ fun DashboardScreen(
                 item {
                     DesaErrorCard(
                         message = state.errorMessage!!,
-                        onRetry = { viewModel.refresh() }
+                        onRetry = onRefresh
                     )
                 }
             }

@@ -188,6 +188,16 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                OutlinedButton(
+                    onClick = { viewModel.enterPreviewMode(onAuthenticated) },
+                    enabled = !state.isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Preview App Views (Demo Mode)")
+                }
+
                 if (state.canOfferBiometricUnlock && !state.activeSessionEmail.isNullOrBlank()) {
                     OutlinedButton(
                         onClick = {

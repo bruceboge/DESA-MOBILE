@@ -4,10 +4,13 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ke.ac.dkut.desa.admin.core.auth.PreviewSessionConstants
 import ke.ac.dkut.desa.admin.core.auth.TokenStore
 import ke.ac.dkut.desa.admin.core.database.DesaPreferences
+import ke.ac.dkut.desa.admin.core.model.AdminProfile
 import ke.ac.dkut.desa.admin.core.model.AppResult
 import ke.ac.dkut.desa.admin.core.model.DesaErrorCode
+import ke.ac.dkut.desa.admin.core.model.TokenPairDto
 import ke.ac.dkut.desa.admin.core.network.ApiCallExecutor
 import ke.ac.dkut.desa.admin.core.network.DesaAdminApiService
 import ke.ac.dkut.desa.admin.core.network.LoginRequest
@@ -142,6 +145,30 @@ class LoginViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun enterPreviewMode(onAuthenticated: () -> Unit) {
+        val previewTokenPair = TokenPairDto(
+            accessToken = PreviewSessionConstants.PREVIEW_ACCESS_TOKEN,
+            refreshToken = "desa-ui-preview-refresh",
+            expiresInSeconds = 3600L,
+            idleTimeoutSeconds = 3600L,
+            absoluteExpiresAt = "2099-12-31T23:59:59Z",
+            admin = AdminProfile(
+                userId = "preview-admin",
+                email = "secretariat.preview@dkut.ac.ke"
+            )
+        )
+        tokenStore.saveTokenPair(previewTokenPair)
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = null,
+                sessionExpiredNotice = null,
+                activeSessionEmail = previewTokenPair.admin.email
+            )
+        }
+        onAuthenticated()
     }
 
     fun verifyActiveSessionForBiometric(

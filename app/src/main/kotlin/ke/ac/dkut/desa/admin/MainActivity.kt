@@ -76,11 +76,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Hide screenshots and recents thumbnails of sensitive DESA member/admin screens
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE
-        )
+        // Hide screenshots and recents thumbnails in release builds (debug remains visible for preview)
+        if (!BuildConfig.DEBUG) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        }
 
         pendingDeepLink.value = DeepLinkSanitizer.parse(intent?.dataString)
 

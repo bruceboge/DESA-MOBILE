@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import ke.ac.dkut.desa.admin.core.auth.BearerAuthInterceptor
 import ke.ac.dkut.desa.admin.core.auth.TokenRefreshAuthenticator
+import ke.ac.dkut.desa.admin.core.auth.TokenStore
 import kotlinx.serialization.json.Json
 import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
@@ -97,6 +98,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideDesaAdminApiService(retrofit: Retrofit): DesaAdminApiService =
-        retrofit.create(DesaAdminApiService::class.java)
+    fun provideDesaAdminApiService(
+        retrofit: Retrofit,
+        tokenStore: TokenStore
+    ): DesaAdminApiService = PreviewDesaAdminApiService(
+        real = retrofit.create(DesaAdminApiService::class.java),
+        tokenStore = tokenStore
+    )
 }
