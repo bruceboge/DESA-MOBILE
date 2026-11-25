@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,6 +52,7 @@ import ke.ac.dkut.desa.admin.core.ui.ConflictResolutionDialog
 import ke.ac.dkut.desa.admin.core.ui.DesaEmptyState
 import ke.ac.dkut.desa.admin.core.ui.DesaErrorCard
 import ke.ac.dkut.desa.admin.core.ui.DesaLoadingState
+import ke.ac.dkut.desa.admin.core.ui.DesaMessageBanner
 import ke.ac.dkut.desa.admin.core.ui.DesaPrimaryButton
 import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
 import ke.ac.dkut.desa.admin.core.ui.DoubleConfirmationDialog
@@ -341,7 +343,7 @@ fun RecordsScreen(
         }
 
         if (!state.statusMessage.isNullOrBlank()) {
-            DesaStatusBadge(state.statusMessage!!)
+            DesaMessageBanner(message = state.statusMessage!!)
         }
 
         LazyColumn(
@@ -353,7 +355,10 @@ fun RecordsScreen(
                 item {
                     DesaEmptyState(
                         title = "No ${state.group.label} found",
-                        subtitle = "Try clearing filters or refresh from the server."
+                        subtitle = "Try clearing filters or refresh from the server.",
+                        icon = Icons.Rounded.FolderOff,
+                        actionLabel = "Refresh",
+                        onAction = { viewModel.loadPage(resetPage = true) }
                     )
                 }
             } else {

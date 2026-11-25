@@ -1,6 +1,5 @@
 package ke.ac.dkut.desa.admin.core.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -12,16 +11,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object DesaColors {
-    val PrimaryNavy = Color(0xFF071325)
-    val DeepNavy = Color(0xFF050D1A)
-    val ElevatedNavy = Color(0xFF0E1F3A)
-    val Gold = Color(0xFFE5A93C)
-    val GoldDark = Color(0xFFC58A1E)
-    val SlateSurface = Color(0xFFF8FAFC)
-    val SlateCard = Color(0xFFFFFFFF)
-    val SlateBorder = Color(0xFFE2E8F0)
+    val White = Color(0xFFFFFFFF)
+    val OffWhiteCanvas = Color(0xFFE8EEF6)
+    val PrimaryNavy = Color(0xFF0B1F3A)
+    val DeepNavy = Color(0xFF061326)
+    val ElevatedNavy = Color(0xFF132D52)
+    val Gold = Color(0xFFD99B26)
+    val GoldBright = Color(0xFFE8B44C)
+    val GoldSoft = Color(0xFFFEF3C7)
+    val GoldDark = Color(0xFF9A6700)
+    val SlateSurface = OffWhiteCanvas
+    val SlateCard = White
+    val SlateBorder = Color(0xFFCBD5E1)
     val SlateText = Color(0xFF334155)
-    val SlateMuted = Color(0xFF64748B)
+    val SlateMuted = Color(0xFF5E6E85)
     val SuccessGreen = Color(0xFF15803D)
     val WarningAmber = Color(0xFFB45309)
     val DangerRed = Color(0xFFB91C1C)
@@ -29,39 +32,48 @@ object DesaColors {
 
 private val LightColorScheme = lightColorScheme(
     primary = DesaColors.PrimaryNavy,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDBEAFE),
+    onPrimary = DesaColors.White,
+    primaryContainer = Color(0xFFDCE5F4),
     onPrimaryContainer = DesaColors.DeepNavy,
-    secondary = DesaColors.GoldDark,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFEF3C7),
-    onSecondaryContainer = Color(0xFF451A03),
-    background = DesaColors.SlateSurface,
-    onBackground = DesaColors.PrimaryNavy,
-    surface = DesaColors.SlateCard,
-    onSurface = DesaColors.PrimaryNavy,
-    surfaceVariant = Color(0xFFF1F5F9),
+    secondary = DesaColors.Gold,
+    onSecondary = DesaColors.DeepNavy,
+    secondaryContainer = DesaColors.GoldSoft,
+    onSecondaryContainer = Color(0xFF452800),
+    tertiary = DesaColors.GoldDark,
+    onTertiary = DesaColors.White,
+    background = DesaColors.OffWhiteCanvas,
+    onBackground = DesaColors.DeepNavy,
+    surface = DesaColors.White,
+    onSurface = DesaColors.DeepNavy,
+    surfaceVariant = Color(0xFFE2E9F3),
     onSurfaceVariant = DesaColors.SlateText,
+    surfaceContainerLowest = DesaColors.White,
+    surfaceContainerLow = DesaColors.White,
+    surfaceContainer = DesaColors.White,
+    surfaceContainerHigh = Color(0xFFEBF0F7),
+    surfaceContainerHighest = Color(0xFFE1E8F2),
     outline = DesaColors.SlateBorder,
     error = DesaColors.DangerRed,
-    onError = Color.White
+    onError = DesaColors.White
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DesaColors.Gold,
+    primary = DesaColors.GoldBright,
     onPrimary = DesaColors.DeepNavy,
     primaryContainer = DesaColors.ElevatedNavy,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = DesaColors.White,
     secondary = DesaColors.Gold,
     onSecondary = DesaColors.DeepNavy,
     secondaryContainer = Color(0xFF2D2310),
-    onSecondaryContainer = DesaColors.Gold,
+    onSecondaryContainer = DesaColors.GoldBright,
     background = DesaColors.DeepNavy,
-    onBackground = Color(0xFFF1F5F9),
+    onBackground = DesaColors.White,
     surface = DesaColors.PrimaryNavy,
-    onSurface = Color(0xFFF8FAFC),
+    onSurface = DesaColors.White,
     surfaceVariant = DesaColors.ElevatedNavy,
     onSurfaceVariant = Color(0xFFCBD5E1),
+    surfaceContainerLow = DesaColors.ElevatedNavy,
+    surfaceContainer = DesaColors.PrimaryNavy,
     outline = Color(0xFF1E3252),
     error = Color(0xFFF87171),
     onError = DesaColors.DeepNavy
@@ -107,7 +119,7 @@ private val DesaTypography = Typography(
 
 @Composable
 fun DesaAdminTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = if (darkTheme) DarkColorScheme else LightColorScheme

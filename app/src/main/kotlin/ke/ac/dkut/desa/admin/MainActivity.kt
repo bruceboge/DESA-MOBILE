@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,11 +18,15 @@ import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -211,32 +215,52 @@ private fun DesaAdminRoot(
         val useTabletRail = maxWidth >= 600.dp
 
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text("DESA Admin • ${currentDest.label}")
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = DesaColors.PrimaryNavy,
-                        titleContentColor = Color.White
+                Column {
+                    TopAppBar(
+                        title = {
+                            Text("DESA Admin • ${currentDest.label}")
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = DesaColors.PrimaryNavy,
+                            titleContentColor = DesaColors.White
+                        )
                     )
-                )
+                    HorizontalDivider(
+                        thickness = 2.5.dp,
+                        color = DesaColors.Gold
+                    )
+                }
             },
             bottomBar = {
                 if (!useTabletRail) {
-                    NavigationBar {
-                        AdminDestination.entries.forEach { dest ->
-                            NavigationBarItem(
-                                selected = currentDest == dest,
-                                onClick = { currentDest = dest },
-                                icon = {
-                                    Icon(
-                                        imageVector = navIcons.getValue(dest),
-                                        contentDescription = dest.label
+                    Column {
+                        HorizontalDivider(
+                            thickness = 2.dp,
+                            color = DesaColors.Gold
+                        )
+                        NavigationBar(containerColor = DesaColors.PrimaryNavy) {
+                            AdminDestination.entries.forEach { dest ->
+                                NavigationBarItem(
+                                    selected = currentDest == dest,
+                                    onClick = { currentDest = dest },
+                                    icon = {
+                                        Icon(
+                                            imageVector = navIcons.getValue(dest),
+                                            contentDescription = dest.label
+                                        )
+                                    },
+                                    label = { Text(dest.label) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = DesaColors.DeepNavy,
+                                        selectedTextColor = DesaColors.GoldBright,
+                                        indicatorColor = DesaColors.Gold,
+                                        unselectedIconColor = DesaColors.White.copy(alpha = 0.75f),
+                                        unselectedTextColor = DesaColors.White.copy(alpha = 0.75f)
                                     )
-                                },
-                                label = { Text(dest.label) }
-                            )
+                                )
+                            }
                         }
                     }
                 }
@@ -248,7 +272,7 @@ private fun DesaAdminRoot(
                     .padding(innerPadding)
             ) {
                 if (useTabletRail) {
-                    NavigationRail {
+                    NavigationRail(containerColor = DesaColors.PrimaryNavy) {
                         AdminDestination.entries.forEach { dest ->
                             NavigationRailItem(
                                 selected = currentDest == dest,
@@ -259,7 +283,14 @@ private fun DesaAdminRoot(
                                         contentDescription = dest.label
                                     )
                                 },
-                                label = { Text(dest.label) }
+                                label = { Text(dest.label) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = DesaColors.DeepNavy,
+                                    selectedTextColor = DesaColors.GoldBright,
+                                    indicatorColor = DesaColors.Gold,
+                                    unselectedIconColor = DesaColors.White.copy(alpha = 0.75f),
+                                    unselectedTextColor = DesaColors.White.copy(alpha = 0.75f)
+                                )
                             )
                         }
                     }

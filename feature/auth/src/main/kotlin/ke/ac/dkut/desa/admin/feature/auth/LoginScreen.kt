@@ -39,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,54 +67,83 @@ fun LoginScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(DesaColors.DeepNavy, DesaColors.PrimaryNavy)
+                    listOf(
+                        DesaColors.DeepNavy,
+                        DesaColors.PrimaryNavy,
+                        DesaColors.ElevatedNavy
+                    )
                 )
             )
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
-        Card(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 460.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, DesaColors.Gold.copy(alpha = 0.45f))
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Surface(
+                    color = DesaColors.ElevatedNavy,
+                    border = BorderStroke(1.5.dp, DesaColors.Gold),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.size(52.dp)
                 ) {
-                    Surface(
-                        color = DesaColors.PrimaryNavy,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Security,
-                                contentDescription = "DESA Admin Security Badge",
-                                tint = DesaColors.Gold
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = "DESA Secretariat Admin",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "DeKUT Engineering Students Association • $environmentLabel",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = "DESA Admin Security Badge",
+                            tint = DesaColors.GoldBright
                         )
                     }
                 }
+                Column {
+                    Text(
+                        text = "DESA Secretariat Admin",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = DesaColors.White
+                    )
+                    Text(
+                        text = "DeKUT Engineering • $environmentLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = DesaColors.GoldBright
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = DesaColors.White,
+                    contentColor = DesaColors.DeepNavy
+                ),
+                border = BorderStroke(1.dp, DesaColors.SlateBorder)
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(DesaColors.Gold)
+                    )
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(
+                            text = "Administrator Sign In",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = DesaColors.PrimaryNavy
+                        )
 
                 if (!state.sessionExpiredNotice.isNullOrBlank()) {
                     DesaErrorCard(message = state.sessionExpiredNotice!!)
@@ -191,11 +219,15 @@ fun LoginScreen(
                 OutlinedButton(
                     onClick = { viewModel.enterPreviewMode(onAuthenticated) },
                     enabled = !state.isLoading,
+                    border = BorderStroke(1.dp, DesaColors.GoldDark),
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Preview App Views (Demo Mode)")
+                    Text(
+                        text = "Preview App Views (Demo Mode)",
+                        color = DesaColors.PrimaryNavy
+                    )
                 }
 
                 if (state.canOfferBiometricUnlock && !state.activeSessionEmail.isNullOrBlank()) {
@@ -236,13 +268,15 @@ fun LoginScreen(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = Color(0xFF475569)
+                            tint = DesaColors.PrimaryNavy
                         )
                         Text(
-                            text = "Restricted to verified ADMIN_EMAILS accounts. Sessions lock after 15 min idle and 8 hr maximum.",
+                            text = "Authorized DESA admins only • 15m idle lock",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
                     }
                 }
             }

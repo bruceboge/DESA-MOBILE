@@ -1,7 +1,9 @@
 package ke.ac.dkut.desa.admin.feature.dashboard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,14 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,13 +35,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ke.ac.dkut.desa.admin.core.ui.DesaColors
+import ke.ac.dkut.desa.admin.core.ui.DesaDashboardSkeleton
 import ke.ac.dkut.desa.admin.core.ui.DesaEmptyState
 import ke.ac.dkut.desa.admin.core.ui.DesaErrorCard
-import ke.ac.dkut.desa.admin.core.ui.DesaLoadingState
 import ke.ac.dkut.desa.admin.core.ui.DesaMetricCard
 import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
 import ke.ac.dkut.desa.admin.core.ui.OfflineStaleBanner
@@ -69,7 +77,7 @@ internal fun DashboardContent(
     onNavigateToContent: () -> Unit
 ) {
     if (state.isLoading) {
-        DesaLoadingState("Loading DESA executive overview...")
+        DesaDashboardSkeleton()
         return
     }
 
@@ -96,18 +104,20 @@ internal fun DashboardContent(
                     Card(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        )
+                        ),
+                        border = BorderStroke(1.dp, DesaColors.Gold)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${state.pendingQueueCount} queued operation(s) waiting for server confirmation",
-                                style = MaterialTheme.typography.labelLarge
+                                text = "${state.pendingQueueCount} queued",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = DesaColors.DeepNavy
                             )
                             DesaStatusBadge("Pending Sync")
                         }
@@ -126,31 +136,39 @@ internal fun DashboardContent(
 
             // Quick Actions
             item {
-                Text(
-                    text = "Quick Actions",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                OverviewSectionHeader(title = "Quick Actions")
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val quickChipColors = AssistChipDefaults.assistChipColors(
+                        containerColor = DesaColors.PrimaryNavy,
+                        labelColor = DesaColors.White,
+                        leadingIconContentColor = DesaColors.GoldBright
+                    )
                     AssistChip(
                         onClick = onNavigateToMeetings,
-                        label = { Text("Meetings") },
+                        label = { Text("Meetings", maxLines = 1) },
                         leadingIcon = { Icon(Icons.Rounded.Event, contentDescription = null) },
+                        colors = quickChipColors,
+                        border = BorderStroke(1.dp, DesaColors.ElevatedNavy),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     )
                     AssistChip(
                         onClick = onNavigateToContent,
-                        label = { Text("Review & Publish") },
+                        label = { Text("Content", maxLines = 1) },
                         leadingIcon = { Icon(Icons.Rounded.Article, contentDescription = null) },
+                        colors = quickChipColors,
+                        border = BorderStroke(1.dp, DesaColors.ElevatedNavy),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     )
                     AssistChip(
                         onClick = { onNavigateToRecords("members") },
-                        label = { Text("Records") },
+                        label = { Text("Records", maxLines = 1) },
                         leadingIcon = { Icon(Icons.Rounded.FolderShared, contentDescription = null) },
+                        colors = quickChipColors,
+                        border = BorderStroke(1.dp, DesaColors.ElevatedNavy),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     )
                 }
@@ -158,7 +176,7 @@ internal fun DashboardContent(
 
             val overview = state.overview
             if (overview != null) {
-                // KPI Metric Grid
+                // KPI Metric Grid (alternating Navy and White cards with Gold accents)
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -168,15 +186,19 @@ internal fun DashboardContent(
                             DesaMetricCard(
                                 title = "Pending Blogs",
                                 value = overview.stats.pendingArticles.toString(),
-                                subtitle = "Awaiting approval",
+                                subtitle = "Needs review",
                                 onClick = onNavigateToContent,
+                                accentColor = DesaColors.Gold,
+                                isNavyCard = true,
                                 modifier = Modifier.weight(1f)
                             )
                             DesaMetricCard(
-                                title = "Registered Members",
+                                title = "Members",
                                 value = overview.stats.members.toString(),
                                 subtitle = "${overview.stats.pendingRegistrations} pending",
                                 onClick = { onNavigateToRecords("members") },
+                                accentColor = DesaColors.PrimaryNavy,
+                                isNavyCard = false,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -185,17 +207,21 @@ internal fun DashboardContent(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             DesaMetricCard(
-                                title = "Roll-Call Entries",
+                                title = "Attendance",
                                 value = overview.stats.attendance.toString(),
                                 subtitle = "${overview.stats.meetings} meetings",
                                 onClick = onNavigateToMeetings,
+                                accentColor = DesaColors.Gold,
+                                isNavyCard = false,
                                 modifier = Modifier.weight(1f)
                             )
                             DesaMetricCard(
-                                title = "Gala & Contacts",
+                                title = "Gala & Inbox",
                                 value = "${overview.stats.gala} / ${overview.stats.contacts}",
-                                subtitle = "${overview.stats.trashed} in trash",
+                                subtitle = "${overview.stats.trashed} trashed",
                                 onClick = { onNavigateToRecords("gala") },
+                                accentColor = DesaColors.Gold,
+                                isNavyCard = true,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -204,24 +230,25 @@ internal fun DashboardContent(
 
                 // Active Roll Call
                 item {
-                    Text(
-                        text = "Active Roll-Call Sessions (Africa/Nairobi)",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    OverviewSectionHeader(title = "Active Roll Call")
                 }
 
                 if (overview.activeRollCallMeetings.isEmpty()) {
                     item {
                         DesaEmptyState(
-                            title = "No Roll-Call Window Open Right Now",
-                            subtitle = "Open or schedule a meeting in the Meetings tab for student check-in."
+                            title = "No Active Roll Call",
+                            subtitle = "Open a meeting to start check-in.",
+                            icon = Icons.Rounded.EventBusy,
+                            actionLabel = "Meetings",
+                            onAction = onNavigateToMeetings
                         )
                     }
                 } else {
                     items(overview.activeRollCallMeetings, key = { it.id }) { meeting ->
                         Card(
                             onClick = onNavigateToMeetings,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            colors = CardDefaults.cardColors(containerColor = DesaColors.PrimaryNavy),
+                            border = BorderStroke(1.dp, DesaColors.Gold)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -230,15 +257,25 @@ internal fun DashboardContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
-                                        meeting.title,
-                                        style = MaterialTheme.typography.titleMedium
+                                        text = meeting.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = DesaColors.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        "${meeting.sessionDate} • ${meeting.opensAt}–${meeting.closesAt} EAT • ${meeting.location}",
+                                        text = "${meeting.opensAt}–${meeting.closesAt} • ${meeting.location}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = DesaColors.GoldBright,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 DesaStatusBadge(meeting.effectiveState)
@@ -251,29 +288,32 @@ internal fun DashboardContent(
                 overview.sheetsSync?.let { sync ->
                     item {
                         Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "Google Sheets Mirror",
-                                        style = MaterialTheme.typography.titleMedium
+                                        text = "Sheets Mirror",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
-                                    DesaStatusBadge(
-                                        if (sync.configured) sync.lastStatus ?: "Configured" else "Not Configured"
+                                    Text(
+                                        text = sync.message ?: if (sync.configured) "Sync active" else "Not configured",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Text(
-                                    text = sync.message ?: "Google Sheets acts as a read mirror only; Supabase Postgres remains the system of record.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                DesaStatusBadge(
+                                    if (sync.configured) sync.lastStatus ?: "Active" else "Offline"
                                 )
                             }
                         }
@@ -283,13 +323,13 @@ internal fun DashboardContent(
                 // Recent Attendance
                 if (overview.recentAttendance.isNotEmpty()) {
                     item {
-                        Text(
-                            text = "Recent Attendance",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        OverviewSectionHeader(title = "Recent Attendance")
                     }
                     items(overview.recentAttendance.take(5), key = { it.id }) { att ->
-                        Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -297,15 +337,27 @@ internal fun DashboardContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(att.fullName, fontWeight = FontWeight.SemiBold)
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 10.dp)
+                                ) {
                                     Text(
-                                        "${att.regNumber} • ${att.yearOfStudy} • ${att.sessionTopic}",
+                                        text = att.fullName,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${att.regNumber} • ${att.yearOfStudy}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                DesaStatusBadge(if (att.verified) "Verified Member" else "Guest")
+                                DesaStatusBadge(if (att.verified) "Verified" else "Guest")
                             }
                         }
                     }
@@ -314,13 +366,13 @@ internal fun DashboardContent(
                 // Recent Admin Audit History
                 if (overview.recentActivity.isNotEmpty()) {
                     item {
-                        Text(
-                            text = "Recent Admin Activity",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        OverviewSectionHeader(title = "Recent Activity")
                     }
                     items(overview.recentActivity.take(8), key = { "${it.id}-${it.createdAt}" }) { event ->
-                        Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -328,13 +380,18 @@ internal fun DashboardContent(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "${event.action} (${event.resourceType})",
-                                    style = MaterialTheme.typography.labelLarge
+                                    text = "${event.action} • ${event.resourceType}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${event.actorEmail} • ${event.createdAt}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -342,5 +399,26 @@ internal fun DashboardContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OverviewSectionHeader(title: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(18.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(DesaColors.Gold)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }

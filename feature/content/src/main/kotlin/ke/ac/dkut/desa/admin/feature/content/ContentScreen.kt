@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -36,6 +37,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,9 +56,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import ke.ac.dkut.desa.admin.core.model.AdminRecordDto
+import ke.ac.dkut.desa.admin.core.ui.DesaColors
 import ke.ac.dkut.desa.admin.core.ui.DesaEmptyState
 import ke.ac.dkut.desa.admin.core.ui.DesaErrorCard
 import ke.ac.dkut.desa.admin.core.ui.DesaLoadingState
+import ke.ac.dkut.desa.admin.core.ui.DesaMessageBanner
 import ke.ac.dkut.desa.admin.core.ui.DesaPrimaryButton
 import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
 import ke.ac.dkut.desa.admin.core.ui.DoubleConfirmationDialog
@@ -158,7 +163,18 @@ fun ContentScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = state.activeTab.ordinal) {
+        TabRow(
+            selectedTabIndex = state.activeTab.ordinal,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary,
+            indicator = { tabPositions ->
+                TabRowDefaults.SecondaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[state.activeTab.ordinal]),
+                    height = 3.dp,
+                    color = DesaColors.Gold
+                )
+            }
+        ) {
             ContentTab.entries.forEach { tab ->
                 Tab(
                     selected = state.activeTab == tab,
@@ -175,10 +191,10 @@ fun ContentScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (!state.errorMessage.isNullOrBlank()) {
-                DesaErrorCard(message = state.errorMessage!!)
+                DesaErrorCard(message = state.errorMessage!!, onRetry = viewModel::loadArticles)
             }
             if (!state.statusMessage.isNullOrBlank()) {
-                DesaStatusBadge(state.statusMessage!!)
+                DesaMessageBanner(message = state.statusMessage!!)
             }
 
             when (state.activeTab) {
@@ -205,7 +221,14 @@ fun ContentScreen(
                     } else if (state.articles.isEmpty()) {
                         DesaEmptyState(
                             title = "No Articles Found",
-                            subtitle = "No student engineering articles match the current filter."
+                            subtitle = "No student engineering articles match the current filter.",
+                            icon = Icons.AutoMirrored.Rounded.Article,
+                            actionLabel = if (state.articleFilter != "All") "Show All" else null,
+                            onAction = if (state.articleFilter != "All") {
+                                { viewModel.updateArticleFilter(search = "", status = "All") }
+                            } else {
+                                null
+                            }
                         )
                     } else {
                         LazyColumn(
@@ -277,7 +300,10 @@ fun ContentScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (!state.draftSavedLabel.isNullOrBlank()) {
-                            DesaStatusBadge(state.draftSavedLabel!!)
+                            DesaMessageBanner(
+                                message = state.draftSavedLabel!!,
+                                isSuccess = false
+                            )
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

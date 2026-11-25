@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,9 +52,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.ac.dkut.desa.admin.core.model.MeetingDto
 import ke.ac.dkut.desa.admin.core.ui.ConflictResolutionDialog
+import ke.ac.dkut.desa.admin.core.ui.DesaColors
 import ke.ac.dkut.desa.admin.core.ui.DesaEmptyState
 import ke.ac.dkut.desa.admin.core.ui.DesaErrorCard
 import ke.ac.dkut.desa.admin.core.ui.DesaLoadingState
+import ke.ac.dkut.desa.admin.core.ui.DesaMessageBanner
 import ke.ac.dkut.desa.admin.core.ui.DesaPrimaryButton
 import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
 import ke.ac.dkut.desa.admin.core.ui.DoubleConfirmationDialog
@@ -306,7 +309,8 @@ fun MeetingsScreen(
                     item {
                         DesaEmptyState(
                             title = "No matching attendees",
-                            subtitle = "Adjust filters or wait for verified student check-ins."
+                            subtitle = "Adjust filters or wait for verified student check-ins.",
+                            icon = Icons.Rounded.Groups
                         )
                     }
                 } else {
@@ -337,9 +341,12 @@ fun MeetingsScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = viewModel::openCreateDialog,
+                containerColor = DesaColors.Gold,
+                contentColor = DesaColors.DeepNavy,
                 modifier = Modifier.defaultMinSize(minWidth = 56.dp, minHeight = 56.dp)
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "Create Meeting")
@@ -369,7 +376,7 @@ fun MeetingsScreen(
 
             if (!state.statusMessage.isNullOrBlank()) {
                 item {
-                    DesaStatusBadge(state.statusMessage!!)
+                    DesaMessageBanner(message = state.statusMessage!!)
                 }
             }
 
@@ -377,7 +384,10 @@ fun MeetingsScreen(
                 item {
                     DesaEmptyState(
                         title = "No Meetings Scheduled",
-                        subtitle = "Tap + to schedule a roll-call session in Africa/Nairobi time."
+                        subtitle = "Tap below to schedule a roll-call session in Africa/Nairobi time.",
+                        icon = Icons.Rounded.EventBusy,
+                        actionLabel = "Schedule Meeting",
+                        onAction = viewModel::openCreateDialog
                     )
                 }
             } else {

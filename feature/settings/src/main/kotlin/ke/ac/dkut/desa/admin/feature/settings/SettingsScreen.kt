@@ -46,7 +46,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.ac.dkut.desa.admin.core.ui.DesaErrorCard
-import ke.ac.dkut.desa.admin.core.ui.DesaStatusBadge
+import ke.ac.dkut.desa.admin.core.ui.DesaMessageBanner
 import ke.ac.dkut.desa.admin.core.ui.DoubleConfirmationDialog
 
 @Composable
@@ -104,7 +104,7 @@ fun SettingsScreen(
             item { DesaErrorCard(message = state.errorMessage!!, onRetry = viewModel::loadSessionAndAudit) }
         }
         if (!state.statusMessage.isNullOrBlank()) {
-            item { DesaStatusBadge(state.statusMessage!!) }
+            item { DesaMessageBanner(message = state.statusMessage!!) }
         }
 
         // Admin Profile & Session Security

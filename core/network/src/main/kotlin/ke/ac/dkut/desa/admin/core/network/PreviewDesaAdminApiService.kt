@@ -148,8 +148,8 @@ object PreviewDesaMockData {
         recentActivity = sampleAuditEvents(today),
         sheetsSync = SheetsSyncStatusDto(
             configured = false,
-            lastStatus = "Preview Mode",
-            message = "Local UI preview data active. Connect your DESA backend for live Supabase & Sheets sync."
+            lastStatus = "Preview",
+            message = "Preview data active"
         )
     )
 }
@@ -422,8 +422,8 @@ class PreviewDesaAdminApiService(
                 recentActivity = sampleAuditEvents,
                 sheetsSync = SheetsSyncStatusDto(
                     configured = false,
-                    lastStatus = "Preview Mode",
-                    message = "Local UI preview data active. Connect your DESA backend for live Supabase & Sheets sync."
+                    lastStatus = "Preview",
+                    message = "Preview data active"
                 )
             )
         )
