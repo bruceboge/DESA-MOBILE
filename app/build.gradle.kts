@@ -17,22 +17,18 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        buildConfigField("String", "API_BASE_URL", "\"https://esa-dekut.vercel.app\"")
+        buildConfigField("String", "ENVIRONMENT_LABEL", "\"Production\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    flavorDimensions += "environment"
-    productFlavors {
-        create("staging") {
-            dimension = "environment"
-            applicationIdSuffix = ".staging"
-            versionNameSuffix = "-staging"
-            buildConfigField("String", "API_BASE_URL", "\"https://staging-esa-dekut.vercel.app\"")
-            buildConfigField("String", "ENVIRONMENT_LABEL", "\"Staging\"")
-        }
-        create("production") {
-            dimension = "environment"
-            buildConfigField("String", "API_BASE_URL", "\"https://esa-dekut.vercel.app\"")
-            buildConfigField("String", "ENVIRONMENT_LABEL", "\"Production\"")
+    signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
@@ -40,6 +36,7 @@ android {
         debug {
             isDebuggable = true
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
             isDebuggable = false

@@ -1,0 +1,8 @@
+{
+  "name": "DESA Admin",
+  "description": "Native Android administration app for the Dedan Kimathi University Engineering Students Association (DESA) Executive Council and Secretariat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

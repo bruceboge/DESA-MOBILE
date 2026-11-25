@@ -215,8 +215,9 @@ fun RecordsScreen(
                     }
 
                     // Show non-secret summary fields cleanly
-                    rec.fields.entries
+                    rec.fields
                         .filterKeys { it !in setOf("email", "phone") }
+                        .entries
                         .take(8)
                         .forEach { (k, v) ->
                             Text(
